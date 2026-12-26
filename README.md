@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ByteStore — Architecture Headless (WordPress + Next.js)
 
-## Getting Started
+Vitrine e-commerce **ByteStore** réalisée dans le cadre du **TP1 CMS (Option 2 : Headless)**.  
+Le projet sépare le backend **WordPress / WPGraphQL** du frontend **Next.js (App Router)** déployé sur **Vercel**.
 
-First, run the development server:
+- **Démonstration en ligne :** https://bytestore-web.vercel.app
+- **Dépôt GitHub :** https://github.com/doaabrifaa05-debug/bytestore-web
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+---
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Architecture technique
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Backend CMS (local)** : WordPress sous XAMPP / MariaDB avec le plugin **WPGraphQL** (`http://localhost/MonSite/graphql`).
+- **Frontend** : Next.js (App Router) + TypeScript (`app/page.tsx`, `app/[slug]/page.tsx`).
+- **Couche de données** : `lib/wordpress.ts` centralise les requêtes GraphQL (`generalSettings`, `pages`, `page(id: $slug, idType: URI)`) avec mise en cache ISR (`revalidate: 60`).
+- **Déploiement** : GitHub (`main`) connecté à Vercel.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Gestion de l'environnement Vercel (Mode Fallback)
 
-## Learn More
+Le backend WordPress local n'étant pas exposé en HTTPS sur Internet, `lib/wordpress.ts` intègre un **mode de secours (`FALLBACK_DATA`)** :
+- Si `WORDPRESS_GRAPHQL_ENDPOINT` est absent, pointe vers `localhost` / `127.0.0.1`, ou ne répond pas, l'application affiche automatiquement les données de démonstration **ByteStore** et les 7 pages du site (`contact`, `a-propos`, `accueil`, `mon-compte`, `commande`, `panier`, `boutique`).
+- Dès qu'un endpoint WordPress HTTPS public est renseigné dans les variables d'environnement Vercel (`WORDPRESS_GRAPHQL_ENDPOINT`), le site bascule automatiquement sur les données live.
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Structure du projet
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```text
+bytestore-web/
+├── app/
+│   ├── [slug]/
+│   │   └── page.tsx      # Routes dynamiques pour chaque page WordPress
+│   ├── globals.css
+│   ├── layout.tsx
+│   └── page.tsx          # Page d'accueil + navigation vers les pages
+├── lib/
+│   └── wordpress.ts      # Client WPGraphQL + données de secours (fallback)
+├── next.config.ts
+├── package.json
+└── tsconfig.json
 
-## Deploy on Vercel
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+
+
+
+
+
+
+
+
+
+
+
+
